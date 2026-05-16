@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zёrna — Кофейня и чайный магазин</title>
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/400.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/600.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/700.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@5.0.16/700.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #111111;
+            --bg-card: #161616;
+            --accent: #c8956c;
+            --accent-light: #e6c4a8;
+            --text-main: #f5f0eb;
+            --text-muted: #8a8580;
+            --border: rgba(200, 149, 108, 0.15);
+            --font-body: 'Inter', sans-serif;
+            --font-display: 'Playfair Display', serif;
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+
+        .noise {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 1.5rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            transition: all 0.4s var(--ease-out);
+        }
+
+        nav.scrolled {
+            background: rgba(10, 10, 10, 0.9);
+            backdrop-filter: blur(12px);
+            padding: 1rem 5%;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo {
+            font-family: var(--font-display);
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-decoration: none;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-logo span { color: var(--accent); }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--accent);
+            transition: width 0.3s var(--ease-out);
+        }
+
+        .nav-links a:hover { color: var(--accent); }
+        .nav-links a:hover::after { width: 100%; }
+
+        .menu-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            z-index: 101;
+        }
+
+        .menu-toggle span {
+            display: block;
+            width: 24px;
+            height: 2px;
+            background: var(--text-main);
+            transition: all 0.3s var(--ease-out);
+        }
+
+        .menu-toggle.open span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+        .menu-toggle.open span:nth-child(2) { opacity: 0; }
+        .menu-toggle.open span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            height: 100vh;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            transition: right 0.5s var(--ease-out);
+            z-index: 99;
+        }
+
+        .mobile-menu.open { right: 0; }
+        .mobile-menu a {
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 1.5rem;
+            font-weight: 600;
+            font-family: var(--font-display);
+        }
+
+        /* Hero */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            padding: 0 2rem;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, #2a1f14 0%, var(--bg-primary) 70%);
+        }
+
+        .hero-content { position: relative; z-index: 2; }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--accent-light);
+            margin-bottom: 2rem;
+            backdrop-filter: blur(8px);
+            background: rgba(200, 149, 108, 0.05);
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: clamp(4rem, 12vw, 10rem);
+            font-weight: 700;
+            line-height: 0.95;
+            background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, #a0704a 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 6s ease-in-out infinite alternate;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1rem, 2.5vw, 1.3rem);
+            color: var(--text-muted);
+            max-width: 500px;
+            margin: 0 auto 2.5rem;
+        }
+
+        .scroll-cue {
+            position: absolute;
+            bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            animation: bounce 2s infinite;
+        }
+
+        .scroll-cue span {
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(8px); }
+        }
+
+        /* Sections */
+        section { padding: 6rem 5%; }
+
+        .section-header {
+            margin-bottom: 3rem;
+        }
+
+        .section-label {
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .section-label::before {
+            content: '';
+            width: 30px;
+            height: 1px;
+            background: var(--accent);
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        /* About */
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .about-text { color: var(--text-muted); font-size: 1.05rem; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.3s var(--ease-out);
+        }
+
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--accent); }
+        .stat-num { font-size: 2.2rem; font-weight: 700; color: var(--accent); font-family: var(--font-display); }
+        .stat-desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+        /* Menu */
+        .menu-section { background: var(--bg-secondary); }
+        
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 0.8rem 1.8rem;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.3s var(--ease-out);
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #000;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1rem;
+            display: none;
+        }
+
+        .menu-grid.active { display: grid; }
+
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 1.2rem 0;
+            border-bottom: 1px dashed rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+
+        .menu-item:hover { border-bottom-color: var(--accent); }
+
+        .item-info h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.3rem; }
+        .item-info p { font-size: 0.85rem; color: var(--text-muted); }
+        .item-price { font-weight: 700; color: var(--accent); font-size: 1.05rem; white-space: nowrap; margin-left: 1rem; }
+
+        /* Gallery */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 3rem;
+        }
+
+        .gallery-item {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            cursor: pointer;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s var(--ease-out);
+            filter: brightness(0.85) saturate(0.9);
+        }
+
+        .gallery-item:hover img { transform: scale(1.05); filter: brightness(1) saturate(1); }
+        .gallery-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        /* Review */
+        .review-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            max-width: 700px;
+            margin: 3rem auto 0;
+            position: relative;
+        }
+
+        .review-card::before {
+            content: '"';
+            position: absolute;
+            top: -20px;
+            left: 20px;
+            font-family: var(--font-display);
+            font-size: 6rem;
+            color: var(--accent);
+            opacity: 0.2;
+            line-height: 1;
+        }
+
+        .review-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .review-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #8a5a33);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .review-meta h4 { font-size: 1rem; margin-bottom: 0.1rem; }
+        .review-meta span { font-size: 0.8rem; color: var(--text-muted); }
+        .review-stars { color: #ffb800; letter-spacing: 2px; margin-bottom: 0.5rem; }
+        .review-text { font-size: 1.1rem; line-height: 1.6; font-style: italic; color: var(--text-main); }
+
+        /* Contact */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 3rem;
+        }
+
+        .contact-info { display: flex; flex-direction: column; gap: 2rem; }
+        
+        .info-item {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(200, 149, 108, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        .info-content h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.3rem; }
+        .info-content p, .info-content a { color: var(--text-muted); font-size: 0.95rem; text-decoration: none; transition: color 0.2s; }
+        .info-content a:hover { color: var(--accent); }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            background: rgba(34, 197, 94, 0.1);
+            color: #4ade80;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .status-badge.closed { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        .pulse { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .schedule-table td {
+            padding: 0.8rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .schedule-table td:first-child { font-weight: 600; color: var(--text-main); }
+        .schedule-table tr.today td { color: var(--accent); font-weight: 600; }
+        .schedule-table tr.today::before {
+            content: '•';
+            color: var(--accent);
+            margin-right: 0.5rem;
+        }
+
+        footer {
+            padding: 3rem 5%;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .menu-toggle { display: flex; }
+            .about-grid { grid-template-columns: 1fr; }
+            .section { padding: 4rem 5%; }
+            .menu-grid { grid-template-columns: 1fr; }
+            .hero-title { font-size: 4.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="noise"></div>
+
+    <nav id="navbar">
+        <a href="#" class="nav-logo">Z<span>ё</span>rna</a>
+        <ul class="nav-links">
+            <li><a href="#about">О нас</a></li>
+            <li><a href="#menu">Меню</a></li>
+            <li><a href="#gallery">Галерея</a></li>
+            <li><a href="#reviews">Отзывы</a></li>
+            <li><a href="#contact">Контакты</a></li>
+        </ul>
+        <button class="menu-toggle" id="menuToggle" aria-label="Меню">
+            <span></span><span></span><span></span>
+        </button>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+        <a href="#about" class="mob-link">О нас</a>
+        <a href="#menu" class="mob-link">Меню</a>
+        <a href="#gallery" class="mob-link">Галерея</a>
+        <a href="#reviews" class="mob-link">Отзывы</a>
+        <a href="#contact" class="mob-link">Контакты</a>
+    </div>
+
+    <header class="hero" id="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <div class="hero-badge">Кофейня & Чайный магазин</div>
+            <h1 class="hero-title">Zёrna</h1>
+            <p class="hero-subtitle">Специальный кофе, премиальные чаи и атмосфера, в которую хочется возвращаться.</p>
+            <div style="height: 60px;"></div>
+        </div>
+        <div class="scroll-cue">
+            <span>Листайте вниз</span>
+            <div class="scroll-line"></div>
+        </div>
+    </header>
+
+    <main>
+        <section id="about">
+            <div class="section-header">
+                <div class="section-label">О нас</div>
+                <h2 class="section-title">Традиции вкуса<br>в каждой чашке</h2>
+            </div>
+            <div class="about-grid">
+                <p class="about-text">
+                    Zёrna — это пространство, где каждая деталь продумана для вашего комфорта. Мы тщательно отбираем зёрна у фермеров со всего мира и обжариваем их с вниманием к профилю. Наша чайная карта насчитывает десятки уникальных сортов: от классического китайского улуна до ароматных травяных купажей. Приходите за идеальным эспрессо, долгими беседами и настоящим уютом.
+                </p>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-num" data-target="15">0</div>
+                        <div class="stat-desc">Сортов кофе</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" data-target="50">0</div>
+                        <div class="stat-desc">Видов чая</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" data-target="1000">0</div>
+                        <div class="stat-desc">Гостей в месяц</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-num" data-target="5">0</div>
+                        <div class="stat-desc">Лет опыта</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="menu" class="menu-section">
+            <div class="section-header">
+                <div class="section-label">Меню</div>
+                <h2 class="section-title">Наши напитки</h2>
+            </div>
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="coffee">Кофе</button>
+                <button class="tab-btn" data-tab="tea">Чай</button>
+                <button class="tab-btn" data-tab="desserts">Десерты</button>
+            </div>
+
+            <div class="menu-grid active" id="coffee">
+                <div class="menu-item"><div class="item-info"><h3>Эспрессо</h3><p>Классический двойной шот, насыщенный вкус</p></div><span class="item-price">120 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Американо</h3><p>Эспрессо и горячая вода, мягкий профиль</p></div><span class="item-price">140 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Капучино</h3><p>Эспрессо, вспененное молоко, латте-арт</p></div><span class="item-price">190 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Латте</h3><p>Нежный молочный напиток с мягким кофе</p></div><span class="item-price">210 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Флэт Уайт</h3><p>Двойной ристретто с бархатной пенкой</p></div><span class="item-price">230 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>V60 / Альтернатива</h3><p>Ручная заварка, яркий фруктовый профиль</p></div><span class="item-price">280 ₽</span></div>
+            </div>
+
+            <div class="menu-grid" id="tea">
+                <div class="menu-item"><div class="item-info"><h3>Чёрный Ассам</h3><p>Индийский, солодовый, крепкий</p></div><span class="item-price">160 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Зелёный Сенча</h3><p>Японский, травянистый, освежающий</p></div><span class="item-price">170 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Улун Те Гуань Инь</h3><p>Цветочный, полуброженный, глубокий</p></div><span class="item-price">210 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Пуэр Шу</h3><p>Выдержанный, земляной, согревающий</p></div><span class="item-price">240 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Матча Латте</h3><p>Церемониальный матча на молоке</p></div><span class="item-price">260 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Травяной сбор</h3><p>Иван-чай, чабрец, мята</p></div><span class="item-price">150 ₽</span></div>
+            </div>
+
+            <div class="menu-grid" id="desserts">
+                <div class="menu-item"><div class="item-info"><h3>Круассан классический</h3><p>Слоёное тесто, французское масло</p></div><span class="item-price">140 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Чизкейк Нью-Йорк</h3><p>Сливочный, плотный, ягодный соус</p></div><span class="item-price">250 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Макарон (3 шт)</h3><p>Ассорти вкусов: малина, фисташка, шоколад</p></div><span class="item-price">210 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Морковный торт</h3><p>Пряный, с орехами и кремом</p></div><span class="item-price">220 ₽</span></div>
+                <div class="menu-item"><div class="item-info"><h3>Тарт с ягодами</h3><p>Песочная основа, заварной крем</p></div><span class="item-price">260 ₽</span></div>
+            </div>
+        </section>
+
+        <section id="gallery">
+            <div class="section-header">
+                <div class="section-label">Галерея</div>
+                <h2 class="section-title">Атмосфера Zёrna</h2>
+            </div>
+            <div class="gallery-grid">
+                <div class="gallery-item">
+                    <img src="https://avatars.mds.yandex.net/get-altay/992583/2a00000185d34c2c18e4047e52587358d183/XXXL" alt="Интерьер кофейни">
+                    <div class="gallery-overlay"></div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://avatars.mds.yandex.net/get-altay/5195020/2a0000018041fd075f4ef0fdbd4d06a586f0/XXXL" alt="Кофе и десерт">
+                    <div class="gallery-overlay"></div>
+                </div>
+                <div class="gallery-item">
+                    <img src="https://avatars.mds.yandex.net/get-altay/15042938/2a00000199d2961a4bca889d93bb53aae9a5/XXXL" alt="Чайная церемония">
+                    <div class="gallery-overlay"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="reviews">
+            <div class="section-header" style="text-align: center;">
+                <div class="section-label" style="justify-content: center;">Отзывы</div>
+                <h2 class="section-title">Что говорят гости</h2>
+            </div>
+            <div class="review-card">
+                <div class="review-header">
+                    <div class="review-avatar">ГГ</div>
+                    <div class="review-meta">
+                        <h4>Gafarov Gafarov</h4>
+                        <span>Знаток города 2 уровня • 16 мая</span>
+                    </div>
+                </div>
+                <div class="review-stars">★★★★★</div>
+                <p class="review-text">хорошая кофейня! вкусное кофе идеальные чаи и уютная отмосфера</p>
+            </div>
+        </section>
+
+        <section id="contact" style="background: var(--bg-secondary);">
+            <div class="section-header">
+                <div class="section-label">Контакты</div>
+                <h2 class="section-title">Заходите в гости</h2>
+            </div>
+            <div class="contact-grid">
+                <div class="contact-info">
+                    <div class="info-item">
+                        <div class="info-icon">📍</div>
+                        <div class="info-content">
+                            <h3>Адрес</h3>
+                            <p>Мариупольская ул., 14Б, корп. 1</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">📞</div>
+                        <div class="info-content">
+                            <h3>Телефон</h3>
+                            <a href="tel:+79316034966">+7 (931) 603-49-66</a>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">🕒</div>
+                        <div class="info-content">
+                            <h3>Часы работы</h3>
+                            <p>Ежедневно 10:00 – 20:00</p>
+                            <div id="statusBadge" class="status-badge closed">
+                                <span class="status-dot pulse"></span>
+                                <span id="statusText">Закрыто</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <table class="schedule-table" id="scheduleTable">
+                        <tbody id="scheduleBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© <span id="year"></span> Zёrna. Все права защищены.</p>
+    </footer>
+
+    <script>
+        // Register GSAP ScrollTrigger
+        gsap.registerPlugin(ScrollTrigger);
+
+        // DOM Elements
+        const nav = document.getElementById('navbar');
+        const menuToggle = document.getElementById('menuToggle');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const menuGrids = document.querySelectorAll('.menu-grid');
+        const scheduleBody = document.getElementById('scheduleBody');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        const yearSpan = document.getElementById('year');
+
+        // Set Year
+        yearSpan.textContent = new Date().getFullYear();
+
+        // Nav Scroll Effect
+        window.addEventListener('scroll', () => {
+            nav.classList.toggle('scrolled', window.scrollY > 50);
+        });
+
+        // Mobile Menu Toggle
+        menuToggle.addEventListener('click', () => {
+            menuToggle.classList.toggle('open');
+            mobileMenu.classList.toggle('open');
+        });
+
+        document.querySelectorAll('.mob-link').forEach(link => {
+            link.addEventListener('click', () => {
+                menuToggle.classList.remove('open');
+                mobileMenu.classList.remove('open');
+            });
+        });
+
+        // Menu Tabs
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                tabBtns.forEach(b => b.classList.remove('active'));
+                menuGrids.forEach(g => g.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Schedule Generation & Today Highlight
+        const days = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+        const todayIndex = new Date().getDay();
+
+        days.forEach((day, idx) => {
+            const tr = document.createElement('tr');
+            if (idx === todayIndex) tr.classList.add('today');
+            tr.innerHTML = `<td>${day}</td><td>10:00 – 20:00</td>`;
+            scheduleBody.appendChild(tr);
+        });
+
+        // Open/Closed Status
+        function updateStatus() {
+            const hour = new Date().getHours();
+            const isOpen = hour >= 10 && hour < 20;
+            statusBadge.className = `status-badge ${isOpen ? '' : 'closed'}`;
+            statusText.textContent = isOpen ? 'Открыто до 20:00' : 'Закрыто (Откроется в 10:00)';
+        }
+        updateStatus();
+        setInterval(updateStatus, 60000);
+
+        // GSAP Animations
+        gsap.from('.hero-title', { duration: 1.2, y: 50, opacity: 0, ease: 'power3.out', delay: 0.2 });
+        gsap.from('.hero-badge', { duration: 1, y: 30, opacity: 0, ease: 'power3.out' });
+        gsap.from('.hero-subtitle', { duration: 1, y: 20, opacity: 0, ease: 'power3.out', delay: 0.5 });
+
+        gsap.utils.toArray('.section-header').forEach(header => {
+            gsap.from(header, {
+                scrollTrigger: { trigger: header, start: 'top 80%' },
+                y: 40, opacity: 0, duration: 0.8, ease: 'power2.out'
+            });
+        });
+
+        gsap.utils.toArray('.stat-card').forEach((card, i) => {
+            gsap.from(card, {
+                scrollTrigger: { trigger: card, start: 'top 85%' },
+                y: 30, opacity: 0, duration: 0.6, delay: i * 0.1, ease: 'back.out(1.7)'
+            });
+            // Counter Animation
+            const num = parseInt(card.querySelector('.stat-num').dataset.target);
+            gsap.to({ val: 0 }, {
+                val: num,
+                duration: 1.5,
+                delay: 0.5 + i * 0.1,
+                ease: 'power1.out',
+                onUpdate: function() {
+                    card.querySelector('.stat-num').textContent = Math.round(this.targets()[0].val) + (num > 99 ? '+' : '');
+                }
+            });
+        });
+
+        gsap.utils.toArray('.gallery-item').forEach((item, i) => {
+            gsap.from(item, {
+                scrollTrigger: { trigger: item, start: 'top 85%' },
+                y: 50, opacity: 0, duration: 0.8, delay: i * 0.15, ease: 'power2.out'
+            });
+        });
+
+        gsap.from('.review-card', {
+            scrollTrigger: { trigger: '.review-card', start: 'top 80%' },
+            scale: 0.9, opacity: 0, duration: 0.8, ease: 'power3.out'
+        });
+
+        gsap.from('.contact-info .info-item', {
+            scrollTrigger: { trigger: '.contact-grid', start: 'top 75%' },
+            y: 20, opacity: 0, duration: 0.6, stagger: 0.15, ease: 'power2.out'
+        });
+    </script>
+</body>
+</html>
+
